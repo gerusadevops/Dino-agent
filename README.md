@@ -3,7 +3,8 @@
 Experimento: leer el estado del juego del dinosaurio de Chrome desde fuera, con Selenium.
 
 [`dino.py`](./dino.py) abre Chrome en `chrome://dino/`, arranca la partida con la barra
-espaciadora y muestra el estado del juego en consola, reiniciando cuando el dino choca.
+espaciadora, muestra el estado del juego en consola y en un HUD superpuesto, y reinicia
+cuando el dino choca.
 
 ## Uso
 
@@ -11,9 +12,8 @@ espaciadora y muestra el estado del juego en consola, reiniciando cuando el dino
 python3 -m venv .venv
 ./.venv/bin/pip install -r requirements.txt
 
-./.venv/bin/python dino.py -i 1                   # indefinido, 1 muestra por segundo
-./.venv/bin/python dino.py -t 60 -i 0.1    # limitado a 60 s, 10 muestras/s
-./.venv/bin/python dino.py -i 1 --keep-open  # al cortar con Ctrl+C, Chrome queda abierto
+./.venv/bin/python dino.py        # actualiza cada 250 ms
+./.venv/bin/python dino.py 100    # actualiza cada 100 ms
 ```
 
 Salida típica:
@@ -26,6 +26,16 @@ Salida típica:
 
 ## De dónde sale la información
 
+- El sondeo en JS vive en [`dino_probe.js`](./dino_probe.js); [`dino_state.py`](./dino_state.py)
+  lo lee al arrancar y lo ejecuta con `driver.execute_script(...)`. El mismo archivo atiende
+  tres acciones: `"ready"` (espera a que cargue el juego), `"state"` (estado actual) y
+  `"overlay"` (HUD de depuración sobre el canvas, refrescado a 60 fps con
+  `requestAnimationFrame`).
+- [`dino_state.py`](./dino_state.py) concentra todo lo relativo al estado: carga el script
+  de sondeo y expone sus cuatro acciones, `wait_ready` (esperar a que cargue el juego),
+  `read_state` (leer el estado), `show_overlay` (inyectar el HUD) y `format_state`
+  (formatearlo para consola). [`dino.py`](./dino.py) queda con el control del navegador:
+  abrir Chrome, pulsar teclas y el bucle de muestreo.
 - **Estado del juego**: la página deja el runner en un binding léxico global `Runner`
   (la clase), con el singleton en `Runner.getInstance()` — en versiones anteriores,
   `Runner.instance_`. De ahí se leen `playing`, `crashed`, `paused`, la velocidad, la
@@ -42,6 +52,5 @@ Salida típica:
 
 - No se usa `chromedriver` a mano: Selenium Manager resuelve el driver.
 - Al chocar (o si el juego queda en pausa) el script pulsa espacio para reintentar.
-- `-t 0` (default) muestrea indefinidamente; `Ctrl+C` imprime el resumen y cierra Chrome.
-- `--keep-open` deja la ventana abierta al salir. Internamente necesita
-  `detach` + `driver.service.stop()`: con `driver.quit()` Chrome se cerraría igual.
+- El muestreo es indefinido; `Ctrl+C` imprime el resumen y cierra Chrome.
+- El único parámetro es la tasa de actualización en milisegundos (default 250).
