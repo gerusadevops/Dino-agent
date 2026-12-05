@@ -1,0 +1,24 @@
+# python env
+.venv
+__pycache__
+
+# output
+out
+dist
+*.tgz
+
+# logs
+logs
+_.log
+
+# dotenv environment variable files
+.env
+
+# caches
+.cache
+
+# IntelliJ based IDEs
+.idea
+
+# Finder (MacOS) folder config
+.DS_Store
