@@ -1,10 +1,12 @@
 # dino-code
 
-Experimento: leer el estado del juego del dinosaurio de Chrome desde fuera, con Selenium.
+Experimento: leer el estado del juego del dinosaurio de Chrome desde fuera, con Selenium,
+y controlarlo con un agente.
 
-[`dino.py`](./dino.py) abre Chrome en `chrome://dino/`, arranca la partida con la barra
-espaciadora, muestra el estado del juego en consola y en un HUD superpuesto, y reinicia
-cuando el dino choca.
+[`dino.py`](./dino.py) abre Chrome en `chrome://dino/` y ejecuta un bucle: lee el estado del
+juego, se lo pasa al agente y aplica la acción que devuelve. Al chocar reinicia la partida.
+El agente es intercambiable: hoy hay uno de prueba que actúa al azar y uno que no hace nada;
+la idea es conectar después una red neuronal que aprenda a jugar.
 
 ## Uso
 
@@ -12,21 +14,86 @@ cuando el dino choca.
 python3 -m venv .venv
 ./.venv/bin/pip install -r requirements.txt
 
-./.venv/bin/python dino.py        # actualiza cada 250 ms
-./.venv/bin/python dino.py 100    # actualiza cada 100 ms
+./.venv/bin/python dino.py
 ```
+
+No hay opciones de línea de comandos: la configuración son las constantes de arriba de
+[`dino.py`](./dino.py), que se editan antes de ejecutar.
+
+| Constante | Default | Significado |
+|---|---|---|
+| `AGENT` | `"random"` | agente que controla el juego (`"random"` o `"idle"`) |
+| `TICK` | `0.25` | segundos entre lecturas del estado |
+| `SEED` | `None` | semilla del agente `random`; `None` = distinta en cada ejecución |
+| `EPISODES` | `0` | partidas a jugar antes de salir; `0` = sin límite |
 
 Salida típica:
 
 ```
-# chrome 158.0.8127.108 · chrome://dino/
-[ 5.14s] RUN   score=   43  dist= 1739  v= 6.62  obs=2  dino=(25,93)  ink= 1412  <- cactusSmall a 130px
-[ 5.65s] CRASH score=   46  dist= 1838  v= 6.65  obs=2  dino=(25,93)  ink=  332  <- cactusSmall a 34px
+# chrome 158.0.8127.108 · chrome://dino/ · agente random
+[ 8.02s] RUN   score=   11  dist=  440  v= 6.08  obs=0  dino=(23,93)  ink=    0  act=duck
+[ 8.13s] RUN   score=   12  dist=  482  v= 6.08  obs=0  dino=(23,93) agachado  ink=    0  act=none
+[11.31s] CRASH score=   41  dist= 1637  v= 6.27  obs=2  dino=(23,93)  ink=  128  <- cactusLarge a 38px  act=none
+# episodio 2: score=41 dist=1637 pasos=42 recompensa=40
 ```
+
+## Agentes
+
+[`agents/`](./agents) es un paquete con un módulo por agente; [`agents/base.py`](./agents/base.py)
+define el contrato y [`agents/__init__.py`](./agents/__init__.py) expone todo y el registro
+`AGENTS`. El bucle llama `reset()` al empezar cada partida y `act(state, reward, done)` en
+cada tick:
+
+```python
+class Agent(ABC):
+    def reset(self) -> None: ...          # limpiar estado entre partidas
+
+    @abstractmethod
+    def act(self, state, reward=0.0, done=False) -> str: ...
+```
+
+- `state`: el dict de [`dino_state.py`](./dino_state.py) (`None` si aún no hay juego).
+- `reward`: `+1` por cada tick vivo y `-1` al chocar.
+- `done`: `True` en el tick del choque; la acción devuelta en ese tick se ignora.
+- Retorno: `"jump"`, `"duck"` o `"none"`.
+
+Incluidos:
+
+- [`agents/idle.py`](./agents/idle.py): `IdleAgent`, no hace nada.
+- [`agents/random_agent.py`](./agents/random_agent.py): `RandomAgent(p_jump=0.15, p_duck=0.2, seed=None)`,
+  que en cada tick salta, se agacha o no hace nada al azar.
+
+Para conectar la red neuronal basta con crear un módulo en el paquete y heredar de `Agent`:
+
+```python
+# agents/red.py
+from .base import NONE, Agent
+
+
+class RedAgent(Agent):
+    def act(self, state, reward=0.0, done=False):
+        accion = self.red(state)   # decidir con la red
+        return "jump" if accion else NONE
+```
+
+y registrarlo en `AGENTS` (`agents/__init__.py`) para poder elegirlo con `AGENT` en [`dino.py`](./dino.py).
+
+## Acciones y bucle
+
+Todo el programa está explícito en [`dino.py`](./dino.py): abrir Chrome, esperar el juego,
+reiniciar la partida, y el bucle que lee el estado, llama al agente y pulsa las teclas.
+
+- `jump`: `press(driver, " ")`, un toque de espacio.
+- `duck`: `duck(driver, True)` mantiene pulsada la flecha abajo y `duck(driver, False)` la
+  suelta. Se envía por CDP (`Input.dispatchKeyEvent`) porque `ActionChains` suelta las
+  teclas al terminar cada `perform()` y el juego deja de agacharse con el `keyup`.
+- `none`: suelta la flecha abajo y no hace nada más.
+
+La recompensa se calcula en el bucle: `+1` por tick vivo y `-1` al chocar.
 
 ## De dónde sale la información
 
-- El sondeo en JS vive en [`dino_probe.js`](./dino_probe.js); [`dino_state.py`](./dino_state.py)
+- El sondeo en JS vive en [`dino_state.js`](./dino_state.js); [`dino_state.py`](./dino_state.py)
   lo lee al arrancar y lo ejecuta con `driver.execute_script(...)`. El mismo archivo atiende
   tres acciones: `"ready"` (espera a que cargue el juego), `"state"` (estado actual) y
   `"overlay"` (HUD de depuración sobre el canvas, refrescado a 60 fps con
@@ -34,8 +101,8 @@ Salida típica:
 - [`dino_state.py`](./dino_state.py) concentra todo lo relativo al estado: carga el script
   de sondeo y expone sus cuatro acciones, `wait_ready` (esperar a que cargue el juego),
   `read_state` (leer el estado), `show_overlay` (inyectar el HUD) y `format_state`
-  (formatearlo para consola). [`dino.py`](./dino.py) queda con el control del navegador:
-  abrir Chrome, pulsar teclas y el bucle de muestreo.
+  (formatearlo para consola). [`dino.py`](./dino.py) usa el estado y ejecuta las teclas
+  (`press` para el espacio y `duck` para la flecha abajo) dentro de su bucle.
 - **Estado del juego**: la página deja el runner en un binding léxico global `Runner`
   (la clase), con el singleton en `Runner.getInstance()` — en versiones anteriores,
   `Runner.instance_`. De ahí se leen `playing`, `crashed`, `paused`, la velocidad, la
@@ -51,6 +118,7 @@ Salida típica:
 ## Notas
 
 - No se usa `chromedriver` a mano: Selenium Manager resuelve el driver.
-- Al chocar (o si el juego queda en pausa) el script pulsa espacio para reintentar.
-- El muestreo es indefinido; `Ctrl+C` imprime el resumen y cierra Chrome.
-- El único parámetro es la tasa de actualización en milisegundos (default 250).
+- Al chocar el bucle reinicia la partida pulsando espacio; si el juego queda en pausa,
+  también pulsa espacio para reanudarlo.
+- El bucle es indefinido salvo que `EPISODES` limite las partidas; `Ctrl+C` imprime el
+  resumen y cierra Chrome.

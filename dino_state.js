@@ -1,6 +1,6 @@
 // Sonda del juego del dinosaurio de Chrome.
 //
-// `dino.py` la envía con driver.execute_script(PROBE_JS, action): el cuerpo de
+// `dino_state.py` la envía con driver.execute_script(_STATE_JS, action): el cuerpo de
 // este archivo se evalúa como el cuerpo de una función, así que puede usar
 // `return` y leer el argumento en `arguments[0]`. Acciones:
 //   "ready"   -> true cuando el Runner y el canvas ya existen.

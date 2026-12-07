@@ -1,6 +1,6 @@
 """Interfaz de estado del juego del dinosaurio de Chrome.
 
-Concentra el script de sondeo (`dino_probe.js`) y todas sus acciones: esperar a que
+Concentra el script de sondeo (`dino_state.js`) y todas sus acciones: esperar a que
 el juego cargue (`wait_ready`), leer el estado (`read_state`), mostrarlo como HUD
 sobre el canvas (`show_overlay`) y formatearlo para consola (`format_state`).
 """
@@ -11,19 +11,19 @@ from pathlib import Path
 
 from selenium.webdriver.support.ui import WebDriverWait
 
-_PROBE_JS = Path(__file__).resolve().with_name("dino_probe.js").read_text(encoding="utf-8")
+_STATE_JS = Path(__file__).resolve().with_name("dino_state.js").read_text(encoding="utf-8")
 
 
 def wait_ready(driver) -> None:
-    WebDriverWait(driver, 10).until(lambda d: d.execute_script(_PROBE_JS, "ready"))
+    WebDriverWait(driver, 10).until(lambda d: d.execute_script(_STATE_JS, "ready"))
 
 
 def read_state(driver) -> dict | None:
-    return driver.execute_script(_PROBE_JS, "state")
+    return driver.execute_script(_STATE_JS, "state")
 
 
 def show_overlay(driver) -> None:
-    driver.execute_script(_PROBE_JS, "overlay")
+    driver.execute_script(_STATE_JS, "overlay")
 
 
 def format_state(st: dict | None) -> str:
