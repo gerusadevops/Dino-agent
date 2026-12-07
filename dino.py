@@ -7,15 +7,16 @@ from selenium.common.exceptions import WebDriverException
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.action_chains import ActionChains
 
-from agents import AGENTS, ACTIONS, DUCK, JUMP
+from agents import ACTIONS, DUCK, JUMP, RandomAgent
 from dino_state import format_state, read_state, show_overlay, wait_ready
 
 DINO_URL = "chrome://dino/"
 
 # Configuración del experimento: estas constantes sustituyen a la línea de comandos.
-AGENT = "random"  # agente que controla el juego: "random" o "idle"
+# El agente se instancia aquí (`IdleAgent()` para solo observar, `RandomAgent(seed=7)`
+# para una secuencia reproducible).
+AGENT = RandomAgent()
 TICK = 0.25  # segundos entre lecturas del estado
-SEED = None  # semilla del agente "random"; None = distinta en cada ejecución
 EPISODES = 0  # partidas a jugar antes de salir; 0 = sin límite
 
 # Recompensa de cada tick: +1 por seguir vivo, penalización al chocar.
@@ -44,9 +45,6 @@ def duck(driver, held: bool) -> None:
 
 
 def main() -> None:
-    interval = TICK
-    agent = AGENTS[AGENT](seed=SEED) if AGENT == "random" else AGENTS[AGENT]()
-
     opts = Options()
     opts.add_argument("--window-size=980,620")
     driver = webdriver.Chrome(options=opts)
@@ -59,7 +57,7 @@ def main() -> None:
         show_overlay(driver)
         print(
             f"# chrome {driver.capabilities['browserVersion']} · {DINO_URL} · "
-            f"agente {AGENT}",
+            f"agente {type(AGENT).__name__}",
             flush=True,
         )
 
@@ -68,7 +66,7 @@ def main() -> None:
         try:
             while EPISODES <= 0 or episode < EPISODES:
                 episode += 1
-                agent.reset()
+                AGENT.reset()
                 duck(driver, False)  # suelta el agachado que quedó de la partida anterior
 
                 # Reinicia la partida: pulsa espacio hasta que el juego vuelva a correr.
@@ -88,11 +86,11 @@ def main() -> None:
                 while True:
                     st = read_state(driver)
                     if st is None:
-                        time.sleep(interval)
+                        time.sleep(TICK)
                         continue
                     done = st["crashed"]
                     reward = CRASH_PENALTY if done else ALIVE_REWARD
-                    action = agent.act(st, reward, done)
+                    action = AGENT.act(st, reward, done)
                     steps += 1
                     total += reward
                     print(
@@ -115,7 +113,7 @@ def main() -> None:
                             press(driver, " ")
                     else:
                         press(driver, " ")  # reanuda tras una pausa
-                    time.sleep(interval)
+                    time.sleep(TICK)
         except KeyboardInterrupt:
             pass
 

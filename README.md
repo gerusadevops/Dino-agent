@@ -22,15 +22,16 @@ No hay opciones de línea de comandos: la configuración son las constantes de a
 
 | Constante | Default | Significado |
 |---|---|---|
-| `AGENT` | `"random"` | agente que controla el juego (`"random"` o `"idle"`) |
+| `AGENT` | `RandomAgent()` | agente que controla el juego (instancia: cámbiala por `IdleAgent()`) |
 | `TICK` | `0.25` | segundos entre lecturas del estado |
-| `SEED` | `None` | semilla del agente `random`; `None` = distinta en cada ejecución |
 | `EPISODES` | `0` | partidas a jugar antes de salir; `0` = sin límite |
+
+La semilla del agente aleatorio se pasa al construirlo: `AGENT = RandomAgent(seed=7)`.
 
 Salida típica:
 
 ```
-# chrome 158.0.8127.108 · chrome://dino/ · agente random
+# chrome 158.0.8127.108 · chrome://dino/ · agente RandomAgent
 [ 8.02s] RUN   score=   11  dist=  440  v= 6.08  obs=0  dino=(23,93)  ink=    0  act=duck
 [ 8.13s] RUN   score=   12  dist=  482  v= 6.08  obs=0  dino=(23,93) agachado  ink=    0  act=none
 [11.31s] CRASH score=   41  dist= 1637  v= 6.27  obs=2  dino=(23,93)  ink=  128  <- cactusLarge a 38px  act=none
@@ -40,9 +41,8 @@ Salida típica:
 ## Agentes
 
 [`agents/`](./agents) es un paquete con un módulo por agente; [`agents/base.py`](./agents/base.py)
-define el contrato y [`agents/__init__.py`](./agents/__init__.py) expone todo y el registro
-`AGENTS`. El bucle llama `reset()` al empezar cada partida y `act(state, reward, done)` en
-cada tick:
+define el contrato y [`agents/__init__.py`](./agents/__init__.py) expone todo. El bucle llama
+`reset()` al empezar cada partida y `act(state, reward, done)` en cada tick:
 
 ```python
 class Agent(ABC):
@@ -76,7 +76,7 @@ class RedAgent(Agent):
         return "jump" if accion else NONE
 ```
 
-y registrarlo en `AGENTS` (`agents/__init__.py`) para poder elegirlo con `AGENT` en [`dino.py`](./dino.py).
+y en [`dino.py`](./dino.py) instanciarlo en la constante `AGENT`: `AGENT = RedAgent()`.
 
 ## Acciones y bucle
 
