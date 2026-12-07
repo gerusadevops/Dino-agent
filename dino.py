@@ -10,27 +10,23 @@ from selenium.webdriver.common.action_chains import ActionChains
 from agents import ACTIONS, DUCK, JUMP, RandomAgent
 from dino_state import format_state, read_state, show_overlay, wait_ready
 
+
+
+#URL DEL JUEGO
 DINO_URL = "chrome://dino/"
 
-# Configuración del experimento: estas constantes sustituyen a la línea de comandos.
-# El agente se instancia aquí (`IdleAgent()` para solo observar, `RandomAgent(seed=7)`
-# para una secuencia reproducible).
-AGENT = RandomAgent()
-TICK = 0.25  # segundos entre lecturas del estado
-EPISODES = 0  # partidas a jugar antes de salir; 0 = sin límite
 
-# Recompensa de cada tick: +1 por seguir vivo, penalización al chocar.
+# JUEGO y AGENTE
+
+AGENT = RandomAgent()
+TICK = 0.10  
+EPISODES = 0 
+
+
+# RL REWARD SETTINGS
+
 ALIVE_REWARD = 1.0
 CRASH_PENALTY = -1.0
-
-# La flecha abajo debe quedarse pulsada entre ticks, pero `ActionChains` suelta las teclas
-# al terminar cada `perform()`; para mantenerla se envía por CDP.
-_ARROW_DOWN = {
-    "windowsVirtualKeyCode": 40,
-    "nativeVirtualKeyCode": 40,
-    "code": "ArrowDown",
-    "key": "ArrowDown",
-}
 
 
 def press(driver, key: str) -> None:
@@ -39,9 +35,34 @@ def press(driver, key: str) -> None:
 
 
 def duck(driver, held: bool) -> None:
-    """Mantiene pulsada (`held=True`) o suelta la flecha abajo."""
-    event = dict(_ARROW_DOWN, type="rawKeyDown" if held else "keyUp")
+    """Mantiene pulsada (`held=True`) o suelta la flecha abajo.
+
+    Va por CDP porque `ActionChains` suelta las teclas al terminar cada `perform()` y el
+    juego deja de agacharse con el `keyup`.
+    """
+    event = {
+        "type": "rawKeyDown" if held else "keyUp",
+        "windowsVirtualKeyCode": 40,
+        "nativeVirtualKeyCode": 40,
+        "code": "ArrowDown",
+        "key": "ArrowDown",
+    }
     driver.execute_cdp_cmd("Input.dispatchKeyEvent", event)
+
+
+def open_game_in_browser(driver) -> None:
+    """Abre el juego, espera a que cargue, muestra el HUD y reporta la sesión."""
+    try:
+        driver.get(DINO_URL)
+    except WebDriverException:
+        pass  # la página del dino se sirve como página de error offline, pero carga
+    wait_ready(driver)
+    show_overlay(driver)
+    print(
+        f"# chrome {driver.capabilities['browserVersion']} · {DINO_URL} · "
+        f"agente {type(AGENT).__name__}",
+        flush=True,
+    )
 
 
 def main() -> None:
@@ -49,17 +70,7 @@ def main() -> None:
     opts.add_argument("--window-size=980,620")
     driver = webdriver.Chrome(options=opts)
     try:
-        try:
-            driver.get(DINO_URL)
-        except WebDriverException:
-            pass  # la página del dino se sirve como página de error offline, pero carga
-        wait_ready(driver)
-        show_overlay(driver)
-        print(
-            f"# chrome {driver.capabilities['browserVersion']} · {DINO_URL} · "
-            f"agente {type(AGENT).__name__}",
-            flush=True,
-        )
+        open_game_in_browser(driver)
 
         start = time.time()
         episode = 0
@@ -94,7 +105,8 @@ def main() -> None:
                     steps += 1
                     total += reward
                     print(
-                        f"[{time.time() - start:5.2f}s] {format_state(st)}  act={action}",
+                        f"[{time.time() - start:5.2f}s] paso={steps:<4} {format_state(st)}  "
+                        f"act={action}",
                         flush=True,
                     )
                     if done:

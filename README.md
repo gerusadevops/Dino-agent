@@ -32,9 +32,9 @@ Salida típica:
 
 ```
 # chrome 158.0.8127.108 · chrome://dino/ · agente RandomAgent
-[ 8.02s] RUN   score=   11  dist=  440  v= 6.08  obs=0  dino=(23,93)  ink=    0  act=duck
-[ 8.13s] RUN   score=   12  dist=  482  v= 6.08  obs=0  dino=(23,93) agachado  ink=    0  act=none
-[11.31s] CRASH score=   41  dist= 1637  v= 6.27  obs=2  dino=(23,93)  ink=  128  <- cactusLarge a 38px  act=none
+[ 8.02s] paso=1    RUN   score=   11  dist=  440  v= 6.08  obs=0  dino=(23,93)  ink=    0  act=duck
+[ 8.13s] paso=2    RUN   score=   12  dist=  482  v= 6.08  obs=0  dino=(23,93) agachado  ink=    0  act=none
+[11.31s] paso=42   CRASH score=   41  dist= 1637  v= 6.27  obs=2  dino=(23,93)  ink=  128  <- cactusLarge a 38px  act=none
 # episodio 2: score=41 dist=1637 pasos=42 recompensa=40
 ```
 
