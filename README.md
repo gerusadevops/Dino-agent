@@ -112,13 +112,15 @@ La recompensa se calcula en el bucle: `+1` por tick vivo y `-1` al chocar.
   del dino y se cuentan los píxeles oscuros (`ink`). En esa franja solo cabe un
   obstáculo, así que `ink > 0` equivale a "hay algo dibujado delante"; compararlo con
   `obs=...`/`<- cactus... a Npx` verifica que lo pintado coincide con el estado interno.
-- La navegación lanza `net::ERR_INTERNET_DISCONNECTED` porque `chrome://dino/` *es* la
-  página de error offline de Chrome; el script ignora esa excepción y sigue.
+- `chrome://dino/` *es* la página de error offline de Chrome: esperar su carga lanza
+  `net::ERR_INTERNET_DISCONNECTED`, así que el driver se crea con
+  `page_load_strategy = "none"` y `driver.get` no espera (ni lanza).
 
 ## Notas
 
 - No se usa `chromedriver` a mano: Selenium Manager resuelve el driver.
 - Al chocar el bucle reinicia la partida pulsando espacio; si el juego queda en pausa,
   también pulsa espacio para reanudarlo.
-- El bucle es indefinido salvo que `EPISODES` limite las partidas; `Ctrl+C` imprime el
-  resumen y cierra Chrome.
+- El bucle es indefinido salvo que `EPISODES` limite las partidas; al terminar se imprime
+  el resumen y se cierra Chrome. `Ctrl+C` corta el programa sin limpieza (no hay
+  `try/finally`, a propósito).
