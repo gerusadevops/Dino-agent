@@ -106,8 +106,12 @@ La recompensa se calcula en el bucle: `+1` por tick vivo y `-1` al chocar.
 - **Estado del juego**: la página deja el runner en un binding léxico global `Runner`
   (la clase), con el singleton en `Runner.getInstance()` — en versiones anteriores,
   `Runner.instance_`. De ahí se leen `playing`, `crashed`, `paused`, la velocidad, la
-  distancia, el récord y la lista `horizon.obstacles` (tipo, `xPos`, ancho) que usa el
-  juego para detectar colisiones.
+  distancia, el récord y la lista `horizon.obstacles` (tipo, `xPos`, `yPos`, ancho y
+  alto) que usa el juego para detectar colisiones. `yPos` es la altitud del sprite: los
+  cactus la tienen fija, pero el pterodáctilo vuela a una de varias (`100`, `75` o
+  `50`; cuanto menor, más alto). Por eso cada obstáculo lleva `y`, `height` y
+  `variableY` (este último indica que el tipo tiene varias alturas), y el HUD lo
+  muestra como `<- pterodactyl y=50 a Npx`.
 - **Canvas**: se leen los píxeles (`getImageData`) de la franja de 60–180 px delante
   del dino y se cuentan los píxeles oscuros (`ink`). En esa franja solo cabe un
   obstáculo, así que `ink > 0` equivale a "hay algo dibujado delante"; compararlo con

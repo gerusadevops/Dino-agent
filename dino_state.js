@@ -27,10 +27,15 @@ function readState() {
   const canvas = r.canvas;
   const scale = r.dimensions.width ? canvas.width / r.dimensions.width : 1;
   const obstacles = (r.horizon.obstacles || []).map(function (o) {
+    const cfg = o.typeConfig || {};
     return {
-      type: (o.typeConfig && o.typeConfig.type) || 'obstacle',
+      type: cfg.type || 'obstacle',
       x: Math.round(o.xPos),
-      width: Math.round(o.width)
+      y: typeof o.yPos === 'number' ? Math.round(o.yPos) : null,
+      width: Math.round(o.width),
+      height: typeof cfg.height === 'number' ? cfg.height : null,
+      // El pterodáctilo vuela a una de varias alturas: su `typeConfig.yPos` es un array.
+      variableY: Array.isArray(cfg.yPos)
     };
   });
   const next = obstacles.length
@@ -92,7 +97,8 @@ function formatState(st) {
   extra += dino.ducking ? ' agachado' : '';
   let threat = '';
   if (st.next) {
-    threat = '  <- ' + st.next.type + ' a ' + (st.next.x - dino.x) + 'px';
+    const alt = st.next.variableY && st.next.y !== null ? ' y=' + st.next.y : '';
+    threat = '  <- ' + st.next.type + alt + ' a ' + (st.next.x - dino.x) + 'px';
   }
   return status.padEnd(5) +
     ' score=' + String(st.score).padStart(5) +

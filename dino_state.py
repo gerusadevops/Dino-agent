@@ -43,7 +43,10 @@ def format_state(st: dict | None) -> str:
     threat = ""
     if st["next"]:
         distance = st["next"]["x"] - dino["x"]
-        threat = f"  <- {st['next']['type']} a {distance}px"
+        alt = ""
+        if st["next"].get("variableY") and st["next"].get("y") is not None:
+            alt = f" y={st['next']['y']}"
+        threat = f"  <- {st['next']['type']}{alt} a {distance}px"
     return (
         f"{status:<5} score={st['score']!s:>5}  dist={st['distance']:>5}  v={st['speed']:>5}  "
         f"obs={len(st['obstacles'])}  dino=({dino['x']},{dino['y']}){extra}  "
