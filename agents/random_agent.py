@@ -3,8 +3,12 @@
 from __future__ import annotations
 
 import random
+from typing import TYPE_CHECKING
 
 from .base import DUCK, JUMP, NONE, Agent
+
+if TYPE_CHECKING:
+    from dino_state import GameState
 
 
 class RandomAgent(Agent):
@@ -23,7 +27,7 @@ class RandomAgent(Agent):
         self.p_duck = p_duck
         self._rng = random.Random(seed)
 
-    def act(self, state: dict | None, reward: float = 0.0, done: bool = False) -> str:
+    def act(self, state: GameState | None, reward: float = 0.0, done: bool = False) -> str:
         if done:
             return NONE
         draw = self._rng.random()

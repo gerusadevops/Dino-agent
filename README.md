@@ -52,7 +52,7 @@ class Agent(ABC):
     def act(self, state, reward=0.0, done=False) -> str: ...
 ```
 
-- `state`: el dict de [`dino_state.py`](./dino_state.py) (`None` si aún no hay juego).
+- `state`: el `GameState` de [`dino_state.py`](./dino_state.py) (`None` si aún no hay juego).
 - `reward`: `+1` por cada tick vivo y `-1` al chocar.
 - `done`: `True` en el tick del choque; la acción devuelta en ese tick se ignora.
 - Retorno: `"jump"`, `"duck"` o `"none"`.
@@ -99,19 +99,21 @@ La recompensa se calcula en el bucle: `+1` por tick vivo y `-1` al chocar.
   `"overlay"` (HUD de depuración sobre el canvas, refrescado a 60 fps con
   `requestAnimationFrame`).
 - [`dino_state.py`](./dino_state.py) concentra todo lo relativo al estado: carga el script
-  de sondeo y expone sus cuatro acciones, `wait_ready` (esperar a que cargue el juego),
-  `read_state` (leer el estado), `show_overlay` (inyectar el HUD) y `format_state`
-  (formatearlo para consola). [`dino.py`](./dino.py) usa el estado y ejecuta las teclas
-  (`press` para el espacio y `duck` para la flecha abajo) dentro de su bucle.
+  de sondeo, define las dataclasses `GameState`, `Dino` y `Obstacle` (el dict crudo del JS
+  solo vive dentro de `read_state`) y expone sus cuatro acciones, `wait_ready` (esperar a
+  que cargue el juego), `read_state` (leer el estado), `show_overlay` (inyectar el HUD) y
+  `format_state` (formatearlo para consola). [`dino.py`](./dino.py) usa el estado y ejecuta
+  las teclas (`press` para el espacio y `duck` para la flecha abajo) dentro de su bucle.
 - **Estado del juego**: la página deja el runner en un binding léxico global `Runner`
   (la clase), con el singleton en `Runner.getInstance()` — en versiones anteriores,
   `Runner.instance_`. De ahí se leen `playing`, `crashed`, `paused`, la velocidad, la
-  distancia, el récord y la lista `horizon.obstacles` (tipo, `xPos`, `yPos`, ancho y
-  alto) que usa el juego para detectar colisiones. `yPos` es la altitud del sprite: los
-  cactus la tienen fija, pero el pterodáctilo vuela a una de varias (`100`, `75` o
-  `50`; cuanto menor, más alto). Por eso cada obstáculo lleva `y`, `height` y
-  `variableY` (este último indica que el tipo tiene varias alturas), y el HUD lo
-  muestra como `<- pterodactyl y=50 a Npx`.
+  distancia, el récord y la lista `horizon.obstacles` (tipo, `xPos`, `yPos`, ancho,
+  alto y distancia al dino) que usa el juego para detectar colisiones. La distancia se
+  calcula como `xPos - tRex.xPos` (negativa si el dino ya lo pasó). `yPos` es la altitud
+  del sprite: los cactus la tienen fija, pero el pterodáctilo vuela a una de varias
+  (`100`, `75` o `50`; cuanto menor, más alto). Por eso cada obstáculo lleva `y`,
+  `height` y `variableY` (este último indica que el tipo tiene varias alturas), y el HUD
+  lo muestra como `<- pterodactyl y=50 a Npx`.
 - **Canvas**: se leen los píxeles (`getImageData`) de la franja de 60–180 px delante
   del dino y se cuentan los píxeles oscuros (`ink`). En esa franja solo cabe un
   obstáculo, así que `ink > 0` equivale a "hay algo dibujado delante"; compararlo con

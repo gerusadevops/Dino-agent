@@ -76,7 +76,7 @@ def main() -> None:
         while time.monotonic() < deadline:
             press(driver, " ")
             st = read_state(driver)
-            if st and not st["crashed"]:
+            if st and not st.crashed:
                 break
             time.sleep(0.05)
         else:
@@ -90,16 +90,16 @@ def main() -> None:
             if st is None:
                 time.sleep(TICK)
                 continue
-            done = st["crashed"]
+            done = st.crashed
             reward = CRASH_PENALTY if done else ALIVE_REWARD
             action = AGENT.act(st, reward, done)
             steps += 1
             total += reward
             print(f"[{time.time() - start:5.2f}s] paso={steps:<4} {format_state(st)}  act={action}", flush=True)
             if done:
-                print(f"# episodio {episode}: score={st['score']} dist={st['distance']} pasos={steps} recompensa={total:.0f}", flush=True)
+                print(f"# episodio {episode}: score={st.score} dist={st.distance} pasos={steps} recompensa={total:.0f}", flush=True)
                 break
-            if st["playing"]:
+            if st.playing:
                 duck(driver, action == DUCK)
                 if action == JUMP:
                     press(driver, " ")
@@ -107,8 +107,9 @@ def main() -> None:
                 press(driver, " ")  # reanuda tras una pausa
             time.sleep(TICK)
 
-    st = read_state(driver) or {}
-    print(f"# fin: score={st.get('score')} dist={st.get('distance')} récord={st.get('best')}")
+    st = read_state(driver)
+    print(f"# fin: score={st.score if st else None} dist={st.distance if st else None} "
+          f"récord={st.best if st else None}")
     driver.quit()
 
 
