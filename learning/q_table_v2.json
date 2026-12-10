@@ -1,0 +1,245 @@
+{
+  "version": 2,
+  "q": {
+    "cactus_small|near|low|ground": {
+      "none": -1.473321344609,
+      "jump": 3.9213382608671967,
+      "duck": 0.32322806132064574
+    },
+    "cactus_small|near|low|air": {
+      "none": 3.434771383111517,
+      "jump": 0.39718925155868845,
+      "duck": -0.6743687916450196
+    },
+    "cactus_small|near|high|ground": {
+      "none": -1.3607524780999998,
+      "jump": 0.3702489412468043,
+      "duck": 0.0
+    },
+    "cactus_small|near|high|air": {
+      "none": 1.209328438797423,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "cactus_small|far|low|ground": {
+      "none": 6.843245274335026,
+      "jump": 2.843364832426498,
+      "duck": 1.5611029462940664
+    },
+    "cactus_small|far|low|air": {
+      "none": 6.984743705428104,
+      "jump": 1.8882534691865596,
+      "duck": 0.0
+    },
+    "cactus_small|far|high|ground": {
+      "none": 2.2229092767027914,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "cactus_small|far|high|air": {
+      "none": 0.473066845343309,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "cactus_large|near|low|ground": {
+      "none": -0.7902750312926439,
+      "jump": 4.048129755742769,
+      "duck": 0.3553549467985108
+    },
+    "cactus_large|near|low|air": {
+      "none": 3.589699909079815,
+      "jump": -0.02019708386264489,
+      "duck": -0.3568708397025053
+    },
+    "cactus_large|near|high|ground": {
+      "none": -1.7326910000000002,
+      "jump": 0.23901723190000002,
+      "duck": 0.0
+    },
+    "cactus_large|near|high|air": {
+      "none": 0.8476852070338471,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "cactus_large|far|low|ground": {
+      "none": 6.11085580865683,
+      "jump": 5.204023073423754,
+      "duck": 7.339472425535029
+    },
+    "cactus_large|far|low|air": {
+      "none": 7.212537334185118,
+      "jump": 0.9651413883351878,
+      "duck": 3.4553043192486785
+    },
+    "cactus_large|far|high|ground": {
+      "none": 1.9325035277491265,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "cactus_large|far|high|air": {
+      "none": 0.46136935277491264,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "cactus_group|near|low|ground": {
+      "none": -1.225487382400988,
+      "jump": -0.9649777589389124,
+      "duck": 0.4066654049039601
+    },
+    "cactus_group|near|low|air": {
+      "none": -2.6765008354374173,
+      "jump": -1.6647365118193598,
+      "duck": -2.5517367911148376
+    },
+    "cactus_group|near|high|ground": {
+      "none": -1.7326910000000002,
+      "jump": 1.226588690000988,
+      "duck": 0.0
+    },
+    "cactus_group|near|high|air": {
+      "none": -1.065226545727514,
+      "jump": -1.00048727039543,
+      "duck": -1.580417080238624
+    },
+    "cactus_group|far|low|ground": {
+      "none": 5.778340682896324,
+      "jump": 6.241150234244973,
+      "duck": 4.738151550950546
+    },
+    "cactus_group|far|low|air": {
+      "none": 4.609476682918922,
+      "jump": 1.7424496401307952,
+      "duck": 2.0485419527386908
+    },
+    "cactus_group|far|high|ground": {
+      "none": 4.351622620121976,
+      "jump": 0.18536177498649342,
+      "duck": 0.0
+    },
+    "cactus_group|far|high|air": {
+      "none": 3.614643419398899,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_high|near|low|ground": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_high|near|low|air": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_high|near|high|ground": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_high|near|high|air": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_high|far|low|ground": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_high|far|low|air": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_high|far|high|ground": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_high|far|high|air": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_mid|near|low|ground": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_mid|near|low|air": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_mid|near|high|ground": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_mid|near|high|air": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_mid|far|low|ground": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_mid|far|low|air": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_mid|far|high|ground": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_mid|far|high|air": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_low|near|low|ground": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_low|near|low|air": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_low|near|high|ground": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_low|near|high|air": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_low|far|low|ground": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_low|far|low|air": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_low|far|high|ground": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_low|far|high|air": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    }
+  }
+}

@@ -1,43 +1,52 @@
 from __future__ import annotations
 
 import time
+from datetime import datetime
+from pathlib import Path
 
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.action_chains import ActionChains
 
-from agents import DUCK, JUMP, RandomAgent
+from agents import DUCK, JUMP, NONE, QAgentV3
 from dino_state import format_state, read_state, show_overlay, wait_ready
+from stats import EpisodeLog
 
 
 
-#URL DEL JUEGO
+# URL OF THE GAME
 DINO_URL = "chrome://dino/"
 
 
-# JUEGO y AGENTE
+# GAME AND AGENT
 
-AGENT = RandomAgent()
-TICK = 0.10  
+AGENT = QAgentV3()  # earlier versions use QAgent() / QAgentV2() and their own table
+TICK = AGENT.tick  # each agent declares the cadence it was trained with
 EPISODES = 0 
+
+# Learned tables are saved here; each agent contributes its own filename.
+LEARNING_DIR = Path(__file__).resolve().parent / "learning"
+LEARNING_PATH = LEARNING_DIR / AGENT.learning_filename
 
 
 # RL REWARD SETTINGS
 
 ALIVE_REWARD = 1.0
-CRASH_PENALTY = -1.0
+# Scales with TICK: at 0.05 s there are twice as many rewarded ticks before crashing as at
+# 0.10 s, so the penalty is worth twice as much. See docs/q_learning_v2_diagnostico.md (finding 4).
+CRASH_PENALTY = AGENT.crash_penalty
 
 
 def press(driver, key: str) -> None:
-    """Pulsa y suelta una tecla (un toque)."""
+    """Press and release a key (a single tap)."""
     ActionChains(driver).key_down(key).key_up(key).perform()
 
 
 def duck(driver, held: bool) -> None:
-    """Mantiene pulsada (`held=True`) o suelta la flecha abajo.
+    """Hold (`held=True`) or release the down arrow.
 
-    Va por CDP porque `ActionChains` suelta las teclas al terminar cada `perform()` y el
-    juego deja de agacharse con el `keyup`.
+    It goes through CDP because `ActionChains` releases the keys at the end of every
+    `perform()` and the game stops ducking on the `keyup`.
     """
     event = {
         "type": "rawKeyDown" if held else "keyUp",
@@ -50,7 +59,7 @@ def duck(driver, held: bool) -> None:
 
 
 def open_game_in_browser(driver) -> None:
-    """Abre el juego, espera a que cargue, muestra el HUD y reporta la sesión."""
+    """Open the game, wait for it to load, show the HUD and report the session."""
     driver.get(DINO_URL)
     wait_ready(driver)
     show_overlay(driver)
@@ -60,18 +69,27 @@ def open_game_in_browser(driver) -> None:
 def main() -> None:
     opts = Options()
     opts.add_argument("--window-size=980,620")
-    opts.page_load_strategy = "none"  # chrome://dino/ es la página de error offline: `get` lanzaría al esperar la carga
+    opts.page_load_strategy = "none"  # chrome://dino/ is the offline error page: `get` would raise while waiting for the load
     driver = webdriver.Chrome(options=opts)
     open_game_in_browser(driver)
+    if LEARNING_PATH.exists():
+        try:
+            if AGENT.load_learning(LEARNING_PATH):
+                print(f"# aprendizaje cargado de {LEARNING_PATH}", flush=True)
+        except ValueError as error:
+            print(f"# tabla incompatible en {LEARNING_PATH.name} ({error}): se entrena desde cero",
+                  flush=True)
+    log = EpisodeLog(AGENT)
+    print(f"# log: {log.path}", flush=True)
 
     start = time.time()
     episode = 0
     while EPISODES <= 0 or episode < EPISODES:
         episode += 1
         AGENT.reset()
-        duck(driver, False)  # suelta el agachado que quedó de la partida anterior
+        duck(driver, False)  # release the duck still held from the previous episode
 
-        # Reinicia la partida: pulsa espacio hasta que el juego vuelva a correr.
+        # Restart the game: press space until it runs again.
         deadline = time.monotonic() + 3.0
         while time.monotonic() < deadline:
             press(driver, " ")
@@ -85,6 +103,9 @@ def main() -> None:
 
         steps = 0
         total = 0.0
+        top_speed = 0.0
+        last_action = NONE  # the action being applied when the crash happened
+        started = time.monotonic()
         while True:
             st = read_state(driver)
             if st is None:
@@ -92,24 +113,52 @@ def main() -> None:
                 continue
             done = st.crashed
             reward = CRASH_PENALTY if done else ALIVE_REWARD
-            action = AGENT.act(st, reward, done)
+            AGENT.learn(reward, st, done)
+            action = AGENT.act(st)
             steps += 1
             total += reward
+            top_speed = max(top_speed, st.speed)
             print(f"[{time.time() - start:5.2f}s] paso={steps:<4} {format_state(st)}  act={action}", flush=True)
             if done:
-                print(f"# episodio {episode}: score={st.score} dist={st.distance} pasos={steps} recompensa={total:.0f}", flush=True)
+                duration = time.monotonic() - started
+                crashed_into = st.next  # the obstacle that was hit, if the game still reports it
+                print(f"# episodio {episode}: score={st.score} dist={st.distance} pasos={steps} "
+                      f"recompensa={total:.0f} vmax={top_speed:.2f} "
+                      f"choque={crashed_into.type if crashed_into else '?'}"
+                      f"{f' w={crashed_into.width}' if crashed_into else ''} tras {last_action}",
+                      flush=True)
+                log.write(
+                    stats=AGENT.stats(),
+                    episode=episode,
+                    timestamp=datetime.now().isoformat(timespec="seconds"),
+                    steps=steps,
+                    score=st.score,
+                    distance=st.distance,
+                    reward=total,
+                    top_speed=round(top_speed, 2),
+                    duration_s=round(duration, 2),
+                    period_s=round(duration / steps, 3) if steps else "",
+                    tick=TICK,
+                    crash_action=last_action,
+                    crash_type=crashed_into.type if crashed_into else "",
+                    crash_width=crashed_into.width if crashed_into else "",
+                    crash_distance=crashed_into.distance if crashed_into else "",
+                )
+                AGENT.save_learning(LEARNING_PATH)  # per episode: Ctrl+C exits without cleanup
                 break
             if st.playing:
+                last_action = action
                 duck(driver, action == DUCK)
                 if action == JUMP:
                     press(driver, " ")
             else:
-                press(driver, " ")  # reanuda tras una pausa
+                press(driver, " ")  # resume after a pause
             time.sleep(TICK)
 
     st = read_state(driver)
     print(f"# fin: score={st.score if st else None} dist={st.distance if st else None} "
           f"récord={st.best if st else None}")
+    log.close()
     driver.quit()
 
 

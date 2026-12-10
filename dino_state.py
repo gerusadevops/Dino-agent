@@ -1,9 +1,9 @@
-"""Interfaz de estado del juego del dinosaurio de Chrome.
+"""Game state interface for the Chrome dinosaur.
 
-Concentra el script de sondeo (`dino_state.js`), las dataclasses que describen el
-estado (`GameState`, `Dino`, `Obstacle`) y sus acciones: esperar a que el juego cargue
-(`wait_ready`), leer el estado (`read_state`), mostrarlo como HUD sobre el canvas
-(`show_overlay`) y formatearlo para consola (`format_state`).
+It bundles the probe script (`dino_state.js`), the dataclasses that describe the state
+(`GameState`, `Dino`, `Obstacle`) and the actions around them: wait for the game to load
+(`wait_ready`), read the state (`read_state`), draw it as a HUD over the canvas
+(`show_overlay`) and format it for the console (`format_state`).
 """
 
 from __future__ import annotations
@@ -18,8 +18,9 @@ _STATE_JS = Path(__file__).resolve().with_name("dino_state.js").read_text(encodi
 
 @dataclass(frozen=True)
 class Obstacle:
-    """Obstáculo del horizonte; `distance` es su separación horizontal al dino
-    (negativa si ya lo pasó) y `variable_y` marca los que vuelan a varias alturas."""
+    """Obstacle on the horizon; `distance` is its horizontal gap to the dino
+    (negative once it has gone past) and `variable_y` marks the ones that fly at
+    several heights."""
 
     type: str
     x: int
@@ -40,7 +41,7 @@ class Dino:
 
 @dataclass(frozen=True)
 class GameState:
-    """Foto del juego en un tick."""
+    """Snapshot of the game at one tick."""
 
     playing: bool
     crashed: bool

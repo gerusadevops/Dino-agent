@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "q": {
+    "cactus|near|low|ground": {
+      "none": 1.28,
+      "jump": 2.89,
+      "duck": 1.74
+    },
+    "cactus|near|low|air": {
+      "none": 0.54,
+      "jump": 2.01,
+      "duck": -0.22
+    },
+    "cactus|near|high|ground": {
+      "none": -0.51,
+      "jump": 2.67,
+      "duck": -0.22
+    },
+    "cactus|near|high|air": {
+      "none": 0.81,
+      "jump": 0.19,
+      "duck": -1.9
+    },
+    "cactus|far|low|ground": {
+      "none": 5.39,
+      "jump": 4.43,
+      "duck": 4.74
+    },
+    "cactus|far|low|air": {
+      "none": 5.48,
+      "jump": 1.51,
+      "duck": 2.34
+    },
+    "cactus|far|high|ground": {
+      "none": 4.5,
+      "jump": 2.36,
+      "duck": 2.33
+    },
+    "cactus|far|high|air": {
+      "none": 5.39,
+      "jump": 0.47,
+      "duck": 0.3
+    },
+    "bird_up|near|low|ground": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_up|near|low|air": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_up|near|high|ground": {
+      "none": -0.82,
+      "jump": 1.87,
+      "duck": 0.0
+    },
+    "bird_up|near|high|air": {
+      "none": -0.83,
+      "jump": 1.15,
+      "duck": -0.91
+    },
+    "bird_up|far|low|ground": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_up|far|low|air": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_up|far|high|ground": {
+      "none": 3.85,
+      "jump": 0.0,
+      "duck": 0.63
+    },
+    "bird_up|far|high|air": {
+      "none": 4.46,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_down|near|low|ground": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_down|near|low|air": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_down|near|high|ground": {
+      "none": -0.82,
+      "jump": 1.11,
+      "duck": 0.0
+    },
+    "bird_down|near|high|air": {
+      "none": 0.93,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_down|far|low|ground": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_down|far|low|air": {
+      "none": 0.0,
+      "jump": 0.0,
+      "duck": 0.0
+    },
+    "bird_down|far|high|ground": {
+      "none": 3.05,
+      "jump": 0.0,
+      "duck": 0.19
+    },
+    "bird_down|far|high|air": {
+      "none": 2.61,
+      "jump": 0.0,
+      "duck": 0.0
+    }
+  }
+}

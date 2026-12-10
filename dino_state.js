@@ -1,11 +1,11 @@
-// Sonda del juego del dinosaurio de Chrome.
+// Probe for the Chrome dinosaur game.
 //
-// `dino_state.py` la envía con driver.execute_script(_STATE_JS, action): el cuerpo de
-// este archivo se evalúa como el cuerpo de una función, así que puede usar
-// `return` y leer el argumento en `arguments[0]`. Acciones:
-//   "ready"   -> true cuando el Runner y el canvas ya existen.
-//   "state"   -> estado actual del juego (default).
-//   "overlay" -> inyecta un HUD que se refresca solo con requestAnimationFrame.
+// `dino_state.py` sends it with driver.execute_script(_STATE_JS, action): this file's body
+// is evaluated as a function body, so it may use `return` and read its argument from
+// `arguments[0]`. Actions:
+//   "ready"   -> true once the Runner and the canvas exist.
+//   "state"   -> current game state (default).
+//   "overlay" -> inject a HUD that refreshes itself with requestAnimationFrame.
 
 const action = arguments[0] || 'state';
 
@@ -15,7 +15,7 @@ if (action === 'ready') {
 }
 
 function getRunner() {
-  // `Runner` es un binding léxico de nivel superior: existe, pero no vive en `window`.
+  // `Runner` is a top-level lexical binding: it exists, but it does not live on `window`.
   const R = typeof Runner !== 'undefined' ? Runner : null;
   return R && (R.getInstance ? R.getInstance() : R.instance_);
 }
@@ -34,7 +34,7 @@ function readState() {
       y: typeof o.yPos === 'number' ? Math.round(o.yPos) : null,
       width: Math.round(o.width),
       height: typeof cfg.height === 'number' ? cfg.height : null,
-      // El pterodáctilo vuela a una de varias alturas: su `typeConfig.yPos` es un array.
+      // The pterodactyl flies at one of several heights: its `typeConfig.yPos` is an array.
       variableY: Array.isArray(cfg.yPos)
     };
   });
@@ -42,8 +42,8 @@ function readState() {
     ? obstacles.reduce(function (a, b) { return b.x < a.x ? b : a; })
     : null;
 
-  // Tinta (píxeles oscuros) en la franja de 60-180 px delante del dino: allí solo
-  // puede haber un obstáculo (las nubes y el suelo quedan fuera de la franja).
+  // Ink (dark pixels) in the 60-180 px band ahead of the dino: only an obstacle can be
+  // there (clouds and the ground fall outside the band).
   const band = {
     x: Math.round((r.tRex.xPos + 60) * scale),
     y: Math.round(60 * scale),
