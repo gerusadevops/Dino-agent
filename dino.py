@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 import time
 from datetime import datetime
 from pathlib import Path
@@ -8,7 +9,7 @@ from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.common.action_chains import ActionChains
 
-from agents import DUCK, JUMP, NONE, QAgentV3
+from agents import DUCK, JUMP, NONE, QAgent, QAgentV2, QAgentV3
 from dino_state import format_state, read_state, show_overlay, wait_ready
 from stats import EpisodeLog
 
@@ -20,7 +21,11 @@ DINO_URL = "chrome://dino/"
 
 # GAME AND AGENT
 
-AGENT = QAgentV3()  # earlier versions use QAgent() / QAgentV2() and their own table
+AGENTS = {"q": QAgent, "q2": QAgentV2, "q3": QAgentV3}
+AGENT_KEY = sys.argv[1] if len(sys.argv) > 1 else "q2"  # se elige por terminal: q, q2 o q3
+if AGENT_KEY not in AGENTS:
+    raise SystemExit(f"agente desconocido: {AGENT_KEY!r}; usa uno de {', '.join(AGENTS)}")
+AGENT = AGENTS[AGENT_KEY]()
 TICK = AGENT.tick  # each agent declares the cadence it was trained with
 EPISODES = 0 
 
@@ -31,23 +36,20 @@ LEARNING_PATH = LEARNING_DIR / AGENT.learning_filename
 
 # RL REWARD SETTINGS
 
-ALIVE_REWARD = 1.0
-# Scales with TICK: at 0.05 s there are twice as many rewarded ticks before crashing as at
-# 0.10 s, so the penalty is worth twice as much. See docs/q_learning_v2_diagnostico.md (finding 4).
+# The recipe is declared by the agent; the Q agents share theirs through
+# agents/q_learning/config.py. The penalty is tuned for `TICK` (more rewarded ticks before a
+# crash make it worth more). See docs/q_learning_v2_diagnostico.md (finding 4).
+ALIVE_REWARD = AGENT.alive_reward
 CRASH_PENALTY = AGENT.crash_penalty
 
 
 def press(driver, key: str) -> None:
-    """Press and release a key (a single tap)."""
     ActionChains(driver).key_down(key).key_up(key).perform()
 
 
 def duck(driver, held: bool) -> None:
-    """Hold (`held=True`) or release the down arrow.
-
-    It goes through CDP because `ActionChains` releases the keys at the end of every
-    `perform()` and the game stops ducking on the `keyup`.
-    """
+    # Goes through CDP because `ActionChains` releases the keys at the end of every
+    # `perform()` and the game stops ducking on the `keyup`.
     event = {
         "type": "rawKeyDown" if held else "keyUp",
         "windowsVirtualKeyCode": 40,
@@ -59,11 +61,10 @@ def duck(driver, held: bool) -> None:
 
 
 def open_game_in_browser(driver) -> None:
-    """Open the game, wait for it to load, show the HUD and report the session."""
     driver.get(DINO_URL)
     wait_ready(driver)
-    show_overlay(driver)
-    print(f"# chrome {driver.capabilities['browserVersion']} · {DINO_URL} · agente {type(AGENT).__name__}", flush=True)
+    show_overlay(driver, AGENT.display_name, TICK, ALIVE_REWARD, CRASH_PENALTY)
+    print(f"# chrome {driver.capabilities['browserVersion']} · {DINO_URL} · agente {AGENT.display_name}", flush=True)
 
 
 def main() -> None:
@@ -104,7 +105,7 @@ def main() -> None:
         steps = 0
         total = 0.0
         top_speed = 0.0
-        last_action = NONE  # the action being applied when the crash happened
+        last_action = NONE
         started = time.monotonic()
         while True:
             st = read_state(driver)

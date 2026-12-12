@@ -1,11 +1,3 @@
-"""Game state interface for the Chrome dinosaur.
-
-It bundles the probe script (`dino_state.js`), the dataclasses that describe the state
-(`GameState`, `Dino`, `Obstacle`) and the actions around them: wait for the game to load
-(`wait_ready`), read the state (`read_state`), draw it as a HUD over the canvas
-(`show_overlay`) and format it for the console (`format_state`).
-"""
-
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -18,10 +10,8 @@ _STATE_JS = Path(__file__).resolve().with_name("dino_state.js").read_text(encodi
 
 @dataclass(frozen=True)
 class Obstacle:
-    """Obstacle on the horizon; `distance` is its horizontal gap to the dino
-    (negative once it has gone past) and `variable_y` marks the ones that fly at
-    several heights."""
-
+    # `distance` is the horizontal gap to the dino (negative once it has gone past);
+    # `variable_y` marks the obstacles that fly at several heights.
     type: str
     x: int
     distance: int
@@ -41,8 +31,6 @@ class Dino:
 
 @dataclass(frozen=True)
 class GameState:
-    """Snapshot of the game at one tick."""
-
     playing: bool
     crashed: bool
     paused: bool
@@ -95,8 +83,14 @@ def read_state(driver) -> GameState | None:
     )
 
 
-def show_overlay(driver) -> None:
-    driver.execute_script(_STATE_JS, "overlay")
+def show_overlay(
+    driver,
+    agent_name: str = "",
+    tick: float | None = None,
+    alive_reward: float | None = None,
+    crash_penalty: float | None = None,
+) -> None:
+    driver.execute_script(_STATE_JS, "overlay", agent_name, tick, alive_reward, crash_penalty)
 
 
 def format_state(st: GameState | None) -> str:

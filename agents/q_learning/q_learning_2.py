@@ -1,28 +1,18 @@
-"""Q-learning v2: the same table as `q_learning.py`, with better separated obstacles.
-
-Only the obstacle classification changes, not the algorithm (which is inherited from
-`QAgent`):
-
-- **Cactus**: from a single `cactus` to three kinds. `cactus_small` / `cactus_large` come
-  from the `type` the game reports, and `cactus_group` detects clusters by the drawn width
-  (a single cactus is 17-25 px; a cluster of 2-3 is 34-75 px). It matters because a cluster
-  forces you to jump earlier and higher.
-- **Pterodactyl**: from two heights to the three the game has, `bird_high` (y=50),
-  `bird_mid` (y=75) and `bird_low` (y=100). In v1, `75` and `50` shared a row and the table
-  could not be right for both.
-
-That is 6 obstacle kinds × 2 distances × 2 speeds × 2 airborne = 48 rows, saved to
-`learning/q_table_v2.json` so the v1 table is not overwritten.
-"""
-
 from __future__ import annotations
 
+import json
+import random
+from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .q_learning import QAgent
+from ..base import DUCK, JUMP, NONE, Agent
+from . import config
 
 if TYPE_CHECKING:
-    from dino_state import Obstacle
+    from dino_state import GameState, Obstacle
+
+# Q table columns, in order: this is how ties are resolved in `act`.
+ACTIONS = (NONE, JUMP, DUCK)
 
 CACTUS_SMALL = "cactus_small"
 CACTUS_LARGE = "cactus_large"
@@ -34,44 +24,193 @@ BIRD_LOW = "bird_low"
 
 OBSTACLES = (CACTUS_SMALL, CACTUS_LARGE, CACTUS_GROUP, BIRD_HIGH, BIRD_MID, BIRD_LOW)
 
-# px: a single cactus is 17 (`cactusSmall`) or 25 (`cactusLarge`); the narrowest cluster is
-# two small ones, 34. The cut at 30 separates "single" from "cluster" regardless of type.
-CACTUS_GROUP_WIDTH = 30.0
+NEAR = "near"
+
+LOW = "low"
+MEDIUM = "medium"
+FAST = "fast"
+SPEEDS = (LOW, MEDIUM, FAST)
+
+GROUND = "ground"
+AIR = "air"
+AIRBORNE = (GROUND, AIR)
+
+LEARNING_VERSION = 4  # 4: near-only table with three speed bands
+
+# Discretization thresholds: they are part of the resolution each agent declares.
+NEAR_DISTANCE = 150.0  # px: at this distance or less the obstacle is `near`; beyond, no state
+MEDIUM_SPEED = 8.0  # px/frame: pterodactyls start around 8.5, so above this there are birds
+FAST_SPEED = 10.5
+CACTUS_GROUP_WIDTH = 30.0  # a single cactus is 17-25 px wide; a cluster is 34-75
 
 # Pterodactyl flight heights and their category: 100 flies low, 50 high.
 BIRD_LEVELS = ((100, BIRD_LOW), (75, BIRD_MID), (50, BIRD_HIGH))
 
 
 def bird_kind(y: int | None) -> str:
-    """Flight height closest to `y`; with no height the lowest one is assumed."""
+    # Flight height closest to `y`; with no height the lowest one is assumed.
     if y is None:
         return BIRD_LOW
     return min(BIRD_LEVELS, key=lambda level: abs(y - level[0]))[1]
 
 
 def cactus_kind(obstacle: Obstacle) -> str:
-    """`cactus_group` if the width is that of a cluster; otherwise by the game `type`."""
+    # `cactus_group` if the width is that of a cluster; otherwise by the game `type`.
     if obstacle.width > CACTUS_GROUP_WIDTH:
         return CACTUS_GROUP
     return CACTUS_LARGE if "large" in obstacle.type.lower() else CACTUS_SMALL
 
 
 def obstacle_kind(obstacle: Obstacle) -> str:
-    """Classify the obstacle as one of the six kinds of the v2 table."""
+    # Classify the obstacle as one of the six kinds of the table.
     name = obstacle.type.lower()
     if obstacle.variable_y or "ptero" in name or "bird" in name:
         return bird_kind(obstacle.y)
     return cactus_kind(obstacle)
 
 
-class QAgentV2(QAgent):
-    """`QAgent` with finer cactus and pterodactyl kinds; keeps its own table."""
+def speed_band(speed: float) -> str:
+    if speed >= FAST_SPEED:
+        return FAST
+    return MEDIUM if speed >= MEDIUM_SPEED else LOW
 
-    obstacle_kinds = OBSTACLES
-    learning_version = 2
+
+def airborne_band(jumping: bool) -> str:
+    return AIR if jumping else GROUND
+
+
+class QAgentV2(Agent):
+    # `epsilon` is the probability of exploring (a random action) instead of exploiting the
+    # table; every `reset()` multiplies it by `epsilon_decay` down to `epsilon_min`.
+
+    name = "Q2"  # default display name; the constructor can override it
+    tick = config.TICK
+    alive_reward = config.ALIVE_REWARD
+    crash_penalty = config.CRASH_PENALTY
+    learning_version = LEARNING_VERSION
     learning_filename = "q_table_v2.json"
-    tick = 0.05  # cadence of its last runs
-    crash_penalty = -20.0
 
-    def obstacle_kind(self, obstacle: Obstacle) -> str:
-        return obstacle_kind(obstacle)
+    def __init__(
+        self,
+        alpha: float = config.ALPHA,
+        gamma: float = config.GAMMA,
+        epsilon: float = config.EPSILON,
+        epsilon_min: float = config.EPSILON_MIN,
+        epsilon_decay: float = config.EPSILON_DECAY,
+        seed: int | None = None,
+        name: str | None = None,
+    ) -> None:
+        if not 0 < alpha <= 1:
+            raise ValueError("alpha debe estar en (0, 1]")
+        if not 0 <= gamma <= 1:
+            raise ValueError("gamma debe estar entre 0 y 1")
+        if not 0 <= epsilon <= 1:
+            raise ValueError("epsilon debe estar entre 0 y 1")
+        if epsilon > 0 and epsilon_min > epsilon:
+            raise ValueError("epsilon_min no puede superar a epsilon")
+        if not 0 < epsilon_decay <= 1:
+            raise ValueError("epsilon_decay debe estar en (0, 1]")
+        self.alpha = alpha
+        self.gamma = gamma
+        self.epsilon = epsilon
+        self.epsilon_min = epsilon_min
+        self.epsilon_decay = epsilon_decay
+        self.q: dict[tuple[str, str, str, str], dict[str, float]] = {
+            (obstacle, NEAR, speed, altitude): {NONE: 0.0, JUMP: 0.0, DUCK: 0.0}
+            for obstacle in OBSTACLES
+            for speed in SPEEDS
+            for altitude in AIRBORNE
+        }
+        self._rng = random.Random(seed)
+        self._last: tuple[tuple[str, str, str, str], str] | None = None
+        super().__init__(name)
+
+    def reset(self) -> None:
+        self._last = None  # the first `learn` of each episode has no previous step
+        if self.epsilon > 0:  # with epsilon=0 (pure policy) it never explores
+            self.epsilon = max(self.epsilon_min, self.epsilon * self.epsilon_decay)
+
+    def learn(self, reward: float, new_state: GameState | None, done: bool = False) -> None:
+        if self._last is None:
+            return
+        key, action = self._last
+        self._last = None
+        next_key = None if done else self._state_key(new_state)
+        target = reward if next_key is None else reward + self.gamma * max(self.q[next_key].values())
+        row = self.q[key]
+        row[action] += self.alpha * (target - row[action])
+
+    def act(self, state: GameState | None) -> str:
+        key = self._state_key(state)
+        if key is None:
+            return NONE
+        row = self.q[key]
+        actions = self.allowed_actions(key)
+        if self._rng.random() < self.epsilon:
+            action = self._rng.choice(actions)
+        else:
+            action = max(actions, key=row.__getitem__)
+        self._last = (key, action)
+        return action
+
+    def allowed_actions(self, key: tuple[str, str, str, str]) -> tuple[str, ...]:
+        # In the air only `none`: ducking cancels the jump and jumping does nothing.
+        if key[3] != GROUND:
+            return (NONE,)
+        return ACTIONS
+
+    def _state_key(self, state: GameState | None) -> tuple[str, str, str, str] | None:
+        # Table row for this tick, or `None` when there is no obstacle nearby.
+        if state is None or state.crashed or not state.playing:
+            return None
+        obstacle = state.next
+        if obstacle is None or obstacle.distance <= 0 or obstacle.distance > NEAR_DISTANCE:
+            return None
+        return (
+            obstacle_kind(obstacle),
+            NEAR,
+            speed_band(state.speed),
+            airborne_band(state.dino.jumping),
+        )
+
+    def stats(self) -> dict[str, float]:
+        # Table progress: hyperparameters, exploration and how much has been learned.
+        return {
+            "alpha": self.alpha,
+            "gamma": self.gamma,
+            "epsilon": self.epsilon,
+            "filas_aprendidas": float(sum(1 for row in self.q.values() if any(row.values()))),
+            "q_max": max(max(row.values()) for row in self.q.values()),
+        }
+
+    def save_learning(self, path: str | Path) -> None:
+        # Write the Q table as JSON, with each row flattened as `obstacle|distance|speed|air`.
+        data = {
+            "version": self.learning_version,
+            "q": {"|".join(key): row for key, row in self.q.items()},
+        }
+        path = Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+
+    def load_learning(self, path: str | Path) -> bool:
+        # Hyperparameters (alpha, gamma, epsilon) are not read from the file: they stay as given
+        # to the constructor. A file from another version, or with different rows, fails with
+        # `ValueError` instead of being half applied.
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+        if data.get("version") != self.learning_version:
+            raise ValueError(f"tabla Q de versión desconocida: {data.get('version')!r}")
+        q = {tuple(key.split("|")): row for key, row in data["q"].items()}
+        missing = sorted(set(self.q) - set(q))
+        extra = sorted(set(q) - set(self.q))
+        if missing or extra:
+            raise ValueError(f"tabla Q incompatible: faltan {missing}, sobran {extra}")
+        values = {}
+        for key, row in q.items():
+            if set(row) != set(ACTIONS):
+                raise ValueError(f"acciones incompletas en {key}: {sorted(row)}")
+            values[key] = {action: float(value) for action, value in row.items()}
+        for key, row in values.items():  # only now is the table touched: all or nothing
+            self.q[key].update(row)
+        self._last = None
+        return True

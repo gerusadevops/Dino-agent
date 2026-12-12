@@ -1,11 +1,3 @@
-"""Per-episode logging to CSV, to compare agents and watch learning progress.
-
-Each run writes its own file in `logs/`, named after the agent and the start time, so two
-runs never overwrite each other and can be compared side by side. The fixed columns describe
-the episode; whatever `Agent.stats()` returns is appended after them, so every method exposes
-its own metrics without this module knowing which one it is.
-"""
-
 from __future__ import annotations
 
 import csv
@@ -35,8 +27,6 @@ BASE_COLUMNS = (
 
 
 class EpisodeLog:
-    """One row per episode; the header is written with the first one."""
-
     def __init__(self, agent: Agent, directory: Path = LOGS_DIR) -> None:
         directory.mkdir(parents=True, exist_ok=True)
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -51,11 +41,8 @@ class EpisodeLog:
         self._writer: csv.DictWriter | None = None
 
     def write(self, *, stats: dict[str, float] | None = None, **fields: object) -> None:
-        """Append a row: `fields` are the fixed columns and `stats` the agent extras.
-
-        Agent metrics never overwrite a fixed column: if they share a name they are dropped
-        and the loop's value wins.
-        """
+        # Agent metrics never overwrite a fixed column: if they share a name they are dropped
+        # and the loop's value wins.
         extra = {k: v for k, v in (stats or {}).items() if k not in BASE_COLUMNS}
         if self._writer is None:
             self._writer = csv.DictWriter(

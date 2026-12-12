@@ -1,5 +1,3 @@
-"""Test agent: acts at random on every tick."""
-
 from __future__ import annotations
 
 import random
@@ -12,17 +10,13 @@ if TYPE_CHECKING:
 
 
 class RandomAgent(Agent):
-    """On every tick it jumps, ducks or does nothing at random.
-
-    `p_jump` and `p_duck` are the per-tick probabilities; the rest is `none`. With `seed`
-    the sequence is reproducible, which helps when debugging.
-    """
-
-    def __init__(self, p_jump: float = 0.15, p_duck: float = 0.2, seed: int | None = None) -> None:
+    def __init__(self, p_jump: float = 0.15, p_duck: float = 0.2, seed: int | None = None,
+                 name: str | None = None) -> None:
         if not 0 <= p_jump <= 1 or not 0 <= p_duck <= 1:
             raise ValueError("las probabilidades deben estar entre 0 y 1")
         if p_jump + p_duck > 1:
             raise ValueError("p_jump + p_duck no puede superar 1")
+        super().__init__(name)
         self.p_jump = p_jump
         self.p_duck = p_duck
         self._rng = random.Random(seed)

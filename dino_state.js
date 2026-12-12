@@ -5,9 +5,15 @@
 // `arguments[0]`. Actions:
 //   "ready"   -> true once the Runner and the canvas exist.
 //   "state"   -> current game state (default).
-//   "overlay" -> inject a HUD that refreshes itself with requestAnimationFrame.
+//   "overlay" -> inject a HUD that refreshes itself with requestAnimationFrame; its first
+//                line shows the optional arguments: agent name, tick, alive reward and
+//                crash penalty.
 
 const action = arguments[0] || 'state';
+const agentName = typeof arguments[1] === 'string' ? arguments[1] : '';
+const agentTick = typeof arguments[2] === 'number' ? arguments[2] : null;
+const aliveReward = typeof arguments[3] === 'number' ? arguments[3] : null;
+const crashPenalty = typeof arguments[4] === 'number' ? arguments[4] : null;
 
 if (action === 'ready') {
   return typeof Runner !== 'undefined'
@@ -86,7 +92,11 @@ function readState() {
   };
 }
 
-function formatState(st) {
+function signed(value) {
+  return (value > 0 ? '+' : '') + value;
+}
+
+function formatState(st, name, tickSeconds, reward, penalty) {
   if (!st) return 'sin estado del juego';
   const status = st.crashed ? 'CRASH'
     : st.paused ? 'PAUSA'
@@ -100,16 +110,27 @@ function formatState(st) {
     const alt = st.next.variableY && st.next.y !== null ? ' y=' + st.next.y : '';
     threat = '  <- ' + st.next.type + alt + ' a ' + (st.next.x - dino.x) + 'px';
   }
-  return status.padEnd(5) +
+  const titleParts = [];
+  if (name) titleParts.push('agente ' + name);
+  if (typeof tickSeconds === 'number' && isFinite(tickSeconds)) {
+    titleParts.push('tick=' + tickSeconds + 's');
+  }
+  if (typeof reward === 'number' && isFinite(reward)) {
+    titleParts.push('reward=' + signed(reward));
+  }
+  if (typeof penalty === 'number' && isFinite(penalty)) {
+    titleParts.push('castigo=' + signed(penalty));
+  }
+  const title = titleParts.length ? titleParts.join(' · ') + '\n' : '';
+  return title + status.padEnd(5) +
     ' score=' + String(st.score).padStart(5) +
-    '  dist=' + String(st.distance).padStart(5) +
     '  v=' + String(st.speed).padStart(5) +
     '  obs=' + st.obstacles.length +
     '  dino=(' + dino.x + ',' + dino.y + ')' + extra +
-    '  ink=' + String(st.ink).padStart(5) + threat;
+    threat;
 }
 
-function startOverlay() {
+function startOverlay(name, tickSeconds, reward, penalty) {
   const id = '__dino_debug_overlay__';
   let el = document.getElementById(id);
   if (!el) {
@@ -120,9 +141,14 @@ function startOverlay() {
       'background:rgba(0,0,0,.7);padding:6px 8px;border-radius:4px;white-space:pre;';
     document.body.appendChild(el);
   }
+  el.__dinoAgent = name || '';
+  el.__dinoTick = tickSeconds;
+  el.__dinoReward = reward;
+  el.__dinoPenalty = penalty;
   cancelAnimationFrame(el.__dinoRaf || 0);
   const tick = function () {
-    el.textContent = formatState(readState());
+    el.textContent = formatState(readState(), el.__dinoAgent, el.__dinoTick,
+      el.__dinoReward, el.__dinoPenalty);
     el.__dinoRaf = requestAnimationFrame(tick);
   };
   tick();
@@ -130,7 +156,7 @@ function startOverlay() {
 }
 
 if (action === 'overlay') {
-  return startOverlay();
+  return startOverlay(agentName, agentTick, aliveReward, crashPenalty);
 }
 
 if (action !== 'state') {
